@@ -4,3 +4,8 @@ modules/
 test-*/
 *.dmg
 *.app/
+Windows/bin/
+Windows/obj/
+Windows/dist/
+Windows/smoke/
+Windows/screenshots/

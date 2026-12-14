@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <OutputType>WinExe</OutputType>
+    <LangVersion>latest</LangVersion>
+    <PlatformTarget>x64</PlatformTarget>
+    <ApplicationIcon>Veter.ico</ApplicationIcon>
+    <Version>1.2.0</Version>
+    <DebugType>none</DebugType>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <DefineConstants Condition="'$(Smoke)'=='true'">SMOKE</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup><Resource Include="Veter.ico"/></ItemGroup>
+</Project>

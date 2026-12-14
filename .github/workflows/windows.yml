@@ -1,0 +1,48 @@
+name: Windows build and checks
+on:
+  push:
+    branches: [windows-beta, main]
+    paths: ['Windows/**', '.github/workflows/windows.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-2022
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: Windows
+    steps:
+      - uses: actions/checkout@v4
+      - run: dotnet build -c Release -p:Smoke=true -o smoke
+      - name: Test synthetic profiles and render interface
+        run: |
+          mkdir screenshots
+          $app = Start-Process ./smoke/VeterClear.exe -PassThru
+          if (!$app.WaitForExit(60000)) { throw "Timeout" }
+          Get-Content screenshots/result.txt
+          if ($app.ExitCode -ne 0) { throw "Test failure" }
+      - name: Build standalone Windows EXE
+        run: |
+          dotnet build -c Release --no-incremental -o dist
+          if ($LASTEXITCODE) { exit 1 }
+          cd dist
+          $hash = (Get-FileHash VeterClear.exe).Hash.ToLower()
+          "$hash  VeterClear.exe" | Set-Content -Encoding ascii SHA256.txt
+          mkdir ../isolated
+          Copy-Item VeterClear.exe ../isolated/
+          $app = Start-Process ../isolated/VeterClear.exe -PassThru
+          Start-Sleep 5
+          $app.Refresh()
+          if ($app.HasExited -or !$app.MainWindowHandle -or !$app.Responding) { throw "Launch failed" }
+          $app.CloseMainWindow()
+          if (!$app.WaitForExit(10000)) { throw "Close failed" }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Windows-check
+          path: |
+            Windows/screenshots/
+            Windows/dist/VeterClear.exe
+            Windows/dist/SHA256.txt
