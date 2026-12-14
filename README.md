@@ -1,6 +1,16 @@
-# VeterClear для macOS
+# VeterClear для Windows и macOS
 
-Утилита на Swift для проверки и выборочной очистки локальных данных Claude Desktop, Claude Code и браузеров. Независимый проект, не связан с Anthropic.
+Утилита для проверки и выборочной очистки локальных данных Claude Desktop, Claude Code и браузеров. Независимый проект, не связан с Anthropic.
+
+## Windows 10 и 11 · x64
+
+**[Скачать VeterClear.exe](https://github.com/veter2512/VeterClear/releases/download/windows-v1.2.0-beta.1/VeterClear.exe)** · [SHA-256](https://github.com/veter2512/VeterClear/releases/download/windows-v1.2.0-beta.1/SHA256.txt) · [Инструкция для Windows](Windows/README.md)
+
+Портативная бета-версия, .NET Framework 4.8. EXE без цифровой подписи. SmartScreen может показать предупреждение. При запуске программа проверяет доступные профили. Выберите категории и пользователей, чтобы открыть предварительный список удаления. Ничего не выбрано по умолчанию.
+
+![Окно VeterClear для Windows на тестовых данных](docs/windows.png)
+
+## macOS
 
 **[Скачать VeterClear 1.2 beta для Mac](https://github.com/veter2512/VeterClear/releases/download/v1.2.0-beta.1/VeterClear.dmg)** · [Контрольная сумма SHA-256](https://github.com/veter2512/VeterClear/releases/download/v1.2.0-beta.1/SHA256.txt) · [Инструкция](Инструкция.txt)
 
