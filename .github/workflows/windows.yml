@@ -29,7 +29,7 @@ jobs:
           if ($LASTEXITCODE) { exit 1 }
           cd dist
           $hash = (Get-FileHash VeterClear.exe).Hash.ToLower()
-          "$hash  VeterClear.exe" | Set-Content -Encoding ascii SHA256.txt
+          [IO.File]::WriteAllText("$PWD/SHA256.txt", "$hash  VeterClear.exe`n")
           mkdir ../isolated
           Copy-Item VeterClear.exe ../isolated/
           $app = Start-Process ../isolated/VeterClear.exe -PassThru

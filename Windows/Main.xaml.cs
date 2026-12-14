@@ -12,7 +12,7 @@ using Microsoft.Win32;
 namespace Veter {
 public partial class Main:Window {
     readonly Engine engine=new Engine();
-    readonly Dictionary<CheckBox,List<Target>> choices=new Dictionary<CheckBox,List<Target>>();
+    internal readonly Dictionary<CheckBox,List<Target>> choices=new Dictionary<CheckBox,List<Target>>();
     string report="";
     public Main(){
         InitializeComponent();
@@ -57,7 +57,7 @@ public partial class Main:Window {
         Loading.Visibility=Visibility.Collapsed;
         Retry.IsEnabled=Save.IsEnabled=Details.IsEnabled=true;
         bool warn=r.Warnings.Any(), any=r.Items.Any();
-        Symbol.Text=warn?"\uE7BA":any?"\uE8B7":"\uE73E";
+        Symbol.Text=warn?"\uE7BA":any?"\uE721":"\uE73E";
         Symbol.Foreground=warn?Brushes.Gold:Brushes.Aquamarine;
         Headline.Text=any?(done?"Остались данные Claude":"Найдены данные Claude"):warn?"Проверка неполная":"В проверенных местах данных нет";
         Hint.Text=(done?"Очищено объектов · "+r.Log.Count+". ":"")+(warn?"Есть ограничения ("+r.Warnings.Count+"). Откройте подробности.":any?"Выберите категории и проверьте список перед удалением.":"Очистка не требуется. Проверены известные пути.");
@@ -65,18 +65,26 @@ public partial class Main:Window {
         foreach(var user in r.Users) {
             var items=r.Items.Where(t=>t.User==user).ToList();
             var username=Path.GetFileName(user);
-            Rows.Children.Add(Label(username+"    ·    "+(items.Count>0?"Объектов "+items.Count:warn?"Нет доступных совпадений":"Не найдено"),true));
+            var row=new DockPanel{Margin=new Thickness(0,7,0,7)};
+            var person=new StackPanel{Width=158,VerticalAlignment=VerticalAlignment.Center};
+            person.Children.Add(Label(username,true));
+            person.Children.Add(Label(items.Count>0?"Объектов · "+items.Count:warn?"Нет совпадений":"Не найдено"));
+            DockPanel.SetDock(person,Dock.Left);row.Children.Add(person);
+            var categories=new WrapPanel{VerticalAlignment=VerticalAlignment.Center};
             foreach(string group in Engine.Groups) {
                 var chunk=items.Where(t=>t.Category==group).ToList();
                 if(chunk.Count==0)continue;
-                var box=new CheckBox{Content=group+"   ·   "+chunk.Count,Margin=new Thickness(0,6,0,6),ToolTip=string.Join("\n",chunk.Take(6).Select(t=>t.Description)),IsChecked=false};
+                var box=new CheckBox{Content=group+"  ·  "+chunk.Count,Margin=new Thickness(0,5,18,5),ToolTip=string.Join("\n",chunk.Take(6).Select(t=>t.Description)),IsChecked=false};
                 choices[box]=chunk;box.Checked+=(_,e)=>RefreshCount();box.Unchecked+=(_,e)=>RefreshCount();
-                Rows.Children.Add(box);
+                categories.Children.Add(box);
             }
+            row.Children.Add(categories);
+            Rows.Children.Add(row);
+            if(user!=r.Users.Last())Rows.Children.Add(new Border{Height=1,Background=Brushes.WhiteSmoke});
         }
-        if(warn)Rows.Children.Add(Label(r.Warnings.First()));
+        if(warn)Rows.Children.Add(Label("Закройте запущенные приложения и повторите проверку. Недоступные профили проверьте из соответствующей учётной записи."));
         if(!any&&!warn)Rows.Children.Add(Label("Найдено браузеров по профилям · "+r.Browsers.Count+". История посещений и сохранённые пароли не проверяются."));
-        Note.Text="Удаление без корзины. Закройте Claude, редакторы и браузеры. Для сайтов проверяются cookie и отдельные папки хранения, включая поддомены Claude и Anthropic.";
+        Note.Text="Удаление без корзины. Закройте Claude, редакторы и браузеры. Проверяем cookie и отдельные папки сайтов Claude и Anthropic.";
         report=string.Join(Environment.NewLine,new[]{"VeterClear · "+DateTime.Now,Headline.Text,Hint.Text,"Профили Windows"}.Concat(r.Users).Concat(new[]{"Браузеры"}).Concat(r.Browsers).Concat(new[]{"Найдено"}).Concat(r.Items.Select(t=>t.Description)).Concat(new[]{"Ограничения"}).Concat(r.Warnings).Concat(r.Log));
         RefreshCount();
     }
@@ -94,7 +102,8 @@ public partial class Main:Window {
         var top=Label(hint,true);DockPanel.SetDock(top,Dock.Top);layout.Children.Add(top);
         var buttons=new StackPanel{Orientation=Orientation.Horizontal,HorizontalAlignment=HorizontalAlignment.Right,Margin=new Thickness(0,14,0,0)};
         DockPanel.SetDock(buttons,Dock.Bottom);layout.Children.Add(buttons);
-        var cancel=new Button{Content=confirm?"Отмена":"Закрыть",IsCancel=true,IsDefault=true,Padding=new Thickness(16,9,16,9)};
+        var cancel=new Button{Content=confirm?"Отмена":"Закрыть",IsDefault=true,Padding=new Thickness(16,9,16,9)};
+        dialog.PreviewKeyDown+=(sender,args)=>{if(args.Key==System.Windows.Input.Key.Escape){args.Handled=true;dialog.DialogResult=false;}};
         cancel.Click+=(_,e)=>dialog.DialogResult=false;buttons.Children.Add(cancel);
         if(confirm) {
             var yes=new Button{Content="Удалить и проверить",Background=Brushes.Firebrick,Foreground=Brushes.White,Padding=cancel.Padding,Margin=new Thickness(10,0,0,0)};

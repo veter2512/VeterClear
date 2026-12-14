@@ -18,9 +18,12 @@ internal static class Smoke {
         w.Display(r,done);w.UpdateLayout();
         var view=(FrameworkElement)w.Content;
         int width=(int)view.ActualWidth,height=(int)view.ActualHeight;
-        var bmp=new RenderTargetBitmap(width,height,96,96,PixelFormats.Pbgra32);
+        var bmp=new RenderTargetBitmap(width+56,height+40,96,96,PixelFormats.Pbgra32);
         var visual=new DrawingVisual();
-        using(var dc=visual.RenderOpen())dc.DrawRectangle(new VisualBrush(view),null,new Rect(0,0,width,height));
+        using(var dc=visual.RenderOpen()){
+            dc.DrawRectangle(w.Background,null,new Rect(0,0,width+56,height+40));
+            dc.DrawRectangle(new VisualBrush(view),null,new Rect(28,20,width,height));
+        }
         bmp.Render(visual);
         var png=new PngBitmapEncoder();png.Frames.Add(BitmapFrame.Create(bmp));
         using(var file=File.Create("screenshots/"+name+".png"))png.Save(file);
@@ -55,7 +58,7 @@ internal static class Smoke {
             Assert(r.Items.Count==7 && r.Warnings.Count==0 && r.Users.Count==2,"two profiles, seven items");
             Assert(r.Items.Sum(t=>t.Count)==8,"domain filter");
             Render(w,r,"found");
-            w.Rows.Children.OfType<CheckBox>().First().IsChecked=true;
+            w.choices.Keys.First().IsChecked=true;
             Assert(w.Erase.IsEnabled,"explicit choice");
             var onlyCode=r.Items.Where(t=>t.User==a && t.Category==Engine.Code).ToList();
             var partial=engine.Clean(onlyCode);
@@ -83,6 +86,22 @@ internal static class Smoke {
             var changed=engine.Scan();
             File.SetLastWriteTimeUtc(added,DateTime.UtcNow.AddMinutes(-20));
             Assert(engine.Clean(changed.Items).Warnings.Count>0&&File.Exists(added),"changed file");
+            var install=Path.Combine(a,@"AppData\Local\Claude");
+            Directory.CreateDirectory(install);
+            File.WriteAllText(Path.Combine(install,"Update.exe"),"stub");
+            var installed=engine.Scan();
+            Assert(!installed.Items.Any(t=>t.Path==install)&&installed.Warnings.Any(x=>x.Contains(install)),"installer protected");
+            var target=Path.Combine(tmp,"safe");
+            Directory.CreateDirectory(target);
+            var link=Path.Combine(a,".claude");
+            var proc=System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("cmd.exe","/c mklink /J \""+link+"\" \""+target+"\""){UseShellExecute=false,CreateNoWindow=true});
+            proc.WaitForExit();
+            Assert(proc.ExitCode==0,"junction setup");
+            var linked=engine.Scan();
+            Assert(!linked.Items.Any(t=>t.Path==link)&&linked.Warnings.Any(x=>x.Contains(link)),"skip junction");
+            Directory.Delete(link);
+            Db.Open(c,2,db=>Db.Sql(db,"CREATE TRIGGER test AFTER DELETE ON cookies BEGIN DELETE FROM cookies; END"));
+            Assert(engine.Scan().Warnings.Any(x=>x.Contains(c)),"skip custom database triggers");
             w.Close();return 0;
         }catch(Exception e){File.AppendAllText(report,e.ToString());return 1;}
         finally{if(Directory.Exists(tmp))Directory.Delete(tmp,true);}

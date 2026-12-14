@@ -8,6 +8,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.RegularExpressions;
 
+[assembly: DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
 namespace Veter {
 internal sealed class Target {
     public string User, Path, Category, Browser, ProcessName;
@@ -133,6 +134,10 @@ internal sealed class Engine {
                 void Add(string p,string category,string proc="Claude",string browser=null,bool ff=false,bool cookie=false) {
                     Safe(r,user+" • "+(browser??category)+" • "+p,()=>{
                         if(!Check(p))return;
+                        if(category==Desktop && Directory.Exists(p) && (File.Exists(Path.Combine(p,"Update.exe")) || File.Exists(Path.Combine(p,"Claude.exe")))) {
+                            r.Warn(p+" — установленное приложение. Используйте Параметры Windows → Приложения.");
+                            return;
+                        }
                         var t=new Target{User=home,Category=category,Path=p,Browser=browser,ProcessName=proc,Firefox=ff,Cookies=cookie,Stamp=File.GetLastWriteTimeUtc(p).Ticks};
                         if(cookie){t.Count=Db.Visit(t,false);if(t.Count==0)return;}
                         r.Items.Add(t);
@@ -184,7 +189,7 @@ internal sealed class Engine {
             Safe(fresh,t.Path,()=>{
                 if(processes.Contains(t.ProcessName)||(t.Category==Code && new[]{"Code","Cursor","Windsurf","node"}.Any(processes.Contains)))
                     throw new IOException("Закройте приложение или редактор и повторите");
-                if(!Check(t.Path)) throw new IOException("Объект исчез");
+                if(!Check(t.Path) || File.GetLastWriteTimeUtc(t.Path).Ticks!=t.Stamp) throw new IOException("Объект изменился");
                 if(t.Cookies) Db.Visit(t,true);
                 else if(Directory.Exists(t.Path)){CheckTree(t.Path);Directory.Delete(t.Path,true);}
                 else File.Delete(t.Path);
